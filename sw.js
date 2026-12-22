@@ -7,3 +7,7 @@ self.addEventListener('fetch', e => {
     return res;
   }).catch(() => caches.match(r, { ignoreSearch: true })));
 });
+
+// Tải sẵn để học offline sau lần mở đầu
+self.addEventListener('install', e => e.waitUntil(caches.open('lazynihon')
+  .then(c => Promise.allSettled(['./', 'index.html', 'data-minna-reading-n4.js','data-minna-reading-n5.js','data-n3-kanji-grammar.js','data-n3-vocab-1.js','data-n3-vocab-2.js','data-n4-kanji-grammar.js','data-n4-vocab-1.js','data-n4-vocab-2.js','data-n5-kanji-grammar.js','data-n5-vocab.js','data-shadowing-reading.js','fixes.js','plus.js'].map(u => c.add(u))))));
