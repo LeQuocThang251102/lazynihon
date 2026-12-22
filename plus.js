@@ -164,57 +164,93 @@ function fixIds() {
 const render = renderActiveTab;
 renderActiveTab = function (...a) { fixIds(); return render.apply(this, a); };
 
-/* Tab N2, N1 nằm ngay trong trang */
-const view = { level: 'N2', t: 'vocab', q: '' };
-document.head.insertAdjacentHTML('beforeend', `<style>
-.nav-btn{border-radius:999px}
-.card{border-radius:16px}
-.items-grid{gap:14px}
-[lang=ja]{font-family:"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif}
-button:focus-visible,input:focus-visible{outline:3px solid #e0a526;outline-offset:2px}
-#tab-high{--c:#6d4bb5}
-#tab-high.n1{--c:#9b1c4b}
-#tab-high .head{border-top:5px solid var(--c)}
-#tab-high input{width:100%;box-sizing:border-box;padding:11px;border:1px solid #8886;border-radius:10px;background:transparent;color:inherit;font:inherit}
-#tab-high button{padding:8px 14px;margin:6px 6px 0 0;border:1px solid #8886;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
-#tab-high button.on{background:var(--c);border-color:var(--c);color:#fff}
-#tab-high .big{font-size:26px;font-weight:700}
-</style>`);
-function draw() {
-  const box = document.getElementById('tab-high'), term = view.q.toLowerCase();
-  const items = all().filter(x => x.level === view.level && x._t === view.t && Object.values(x).join(' ').toLowerCase().includes(term));
-  box.querySelector('h2').textContent = `JLPT ${view.level}`;
-  box.classList.toggle('n1', view.level === 'N1');
-  box.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === view.t));
-  box.querySelector('.count').textContent = `${items.filter(x => getItemStatus(x.id) === 'mastered').length}/${items.length} đã thuộc`;
-  box.querySelector('.items-grid').innerHTML = items.map(x => `<div class="card"><div class="big" lang="ja">${h(front(x))}</div>
-    <div lang="ja">${h(x.reading || [x.on, x.kun].filter(Boolean).join(' / ') || x.structure)}</div>
-    <p><b>${h(x.hanViet)}</b> ${h(x.meaning)}</p>${x.exampleJp ? `<p lang="ja">${h(x.exampleJp)}<br>${h(x.exampleVi)}</p>` : ''}
-    <button data-say="${h(x.reading || x.kun || x.on || x.exampleJp)}">Nghe</button><button data-known="${h(x.id)}" class="${getItemStatus(x.id) === 'mastered' ? 'on' : ''}">Đã thuộc</button></div>`).join('') || '<p>Không tìm thấy. Thử từ khóa khác.</p>';
+/* Tab N2, N1: dùng đúng khung và thẻ của N3 */
+const view = { level: 'N2', t: 'vocab', q: '', st: 'all', sort: 'topic', max: 40 };
+const INFO = { N2: ['📙', 'Trung Cao Cấp', '#7048b6'], N1: ['📓', 'Cao Cấp', '#9b1c4b'] };
+const NAMES = { vocab: ['📙', 'Từ vựng'], kanji: ['漢', 'Chữ Hán Kanji'], grammar: ['📖', 'Ngữ pháp'] };
+const KANA = 'あa いi うu えe おo かka きki くku けke こko さsa しshi すsu せse そso たta ちchi つtsu てte とto なna にni ぬnu ねne のno はha ひhi ふfu へhe ほho まma みmi むmu めme もmo やya ゆyu よyo らra りri るru れre ろro わwa をo んn がga ぎgi ぐgu げge ごgo ざza じji ずzu ぜze ぞzo だda ぢji づzu でde どdo ばba びbi ぶbu べbe ぼbo ぱpa ぴpi ぷpu ぺpe ぽpo';
+const R = Object.fromEntries(KANA.split(' ').map(x => [x[0], x.slice(1)]));
+function romaji(kana = '') {
+  let out = '', double = false;
+  for (let i = 0; i < kana.length; i++) {
+    if (kana[i] === 'っ') { double = true; continue; }
+    let r = R[kana[i]] || kana[i];
+    const y = { ゃ: 'a', ゅ: 'u', ょ: 'o' }[kana[i + 1]];
+    if (y) { r = r.slice(0, -1) + (/(sh|ch|j)i$/.test(r) ? '' : 'y') + y; i++; }
+    if (double) { r = r[0] + r; double = false; }
+    out += r;
+  }
+  return out;
 }
+const full = x => ({ topic: NAMES[x._t][1], romaji: x._t === 'vocab' ? romaji(x.reading) : '', hanViet: '', on: '', kun: '', strokes: '', example: '', note: '', exJp: '', exVi: '', ...x });
+const el = id => document.getElementById(id);
+function draw() {
+  const box = el('tab-hi'), L = view.level, [icon, name, color] = INFO[L], term = view.q.toLowerCase();
+  const items = all().filter(x => x.level === L).map(full);
+  box.style.setProperty('--c', color);
+  box.querySelector('.section-title').textContent = `${icon} Giáo Trình JLPT ${L} (${name})`;
+  box.querySelector('.section-sub').textContent = `Từ vựng, Chữ Hán Kanji và Ngữ pháp ${L}.`;
+  el('btn-hi-fc-group').textContent = `🗂️ Flashcard ${L} này`;
+  for (const [t, [ic, label]] of Object.entries(NAMES)) {
+    const b = el('hi-cat-' + t);
+    b.textContent = `${ic} ${label} ${L} (${items.filter(x => x._t === t).length})`;
+    b.classList.toggle('active-hi', t === view.t);
+  }
+  let list = items.filter(x => x._t === view.t && (view.st === 'all' || getItemStatus(x.id) === view.st)
+    && Object.values(x).join(' ').toLowerCase().includes(term));
+  if (view.sort === 'unlearned') list.sort((a, b) => (getItemStatus(a.id) === 'mastered') - (getItemStatus(b.id) === 'mastered'));
+  if (view.sort === 'kana') list.sort((a, b) => (a.reading || a.on || a.pattern).localeCompare(b.reading || b.on || b.pattern, 'ja'));
+  const shown = list.slice(0, view.max);
+  el('hi-result-info').textContent = `JLPT ${L} • ${NAMES[view.t][1]} • Hiển thị ${shown.length} / ${list.length} mục phù hợp.`;
+  el('hi-list').innerHTML = shown.map(x => renderItemCardHtml(x._t, x).replace(/badge-n5/g, 'badge-hi')).join('')
+    || '<p>Không có mục nào khớp. Thử đổi bộ lọc hoặc từ khóa.</p>';
+  el('btn-hi-loadmore').classList.toggle('hidden', list.length <= view.max);
+}
+const render2 = renderActiveTab;
+renderActiveTab = function (...a) {
+  const r = render2.apply(this, a);
+  if (el('tab-hi') && !el('tab-hi').classList.contains('hidden')) draw();
+  return r;
+};
 window.addEventListener('load', () => {
-  document.getElementById('tab-n3').insertAdjacentHTML('afterend', `<section id="tab-high" class="tab-panel hidden"><div class="card head"><h2></h2><span class="count"></span><input placeholder="Tìm từ, kanji, mẫu câu, nghĩa">
-    <button data-t="vocab">Từ vựng</button><button data-t="kanji">Kanji</button><button data-t="grammar">Ngữ pháp</button><button data-review>Ôn tập</button></div><div class="items-grid"></div></section>`);
-  document.querySelectorAll('.nav-btn[data-tab="n3"]').forEach(b => b.insertAdjacentHTML('afterend', ['N2', 'N1'].map(l => `<button type="button" class="nav-btn" data-high="${l}">📒 JLPT ${l}</button>`).join('')));
-  const box = document.getElementById('tab-high');
-  box.addEventListener('input', e => { view.q = e.target.value; draw(); });
-  box.addEventListener('click', async e => {
-    const { t, say: word, known } = e.target.dataset;
-    if (t) view.t = t;
-    if (word) return speakJP(word);
-    if (known) await setItemStatus(known, getItemStatus(known) === 'mastered' ? 'new' : 'mastered');
-    if ('review' in e.target.dataset) { pref.level = view.level; pref.type = view.t; return document.getElementById('ln-fab').click(); }
-    if (t || known) draw();
+  const n3 = el('tab-n3');
+  n3.insertAdjacentHTML('afterend', n3.outerHTML.replace(/n3/g, 'hi').replace(/N3/g, 'N2'));
+  const box = el('tab-hi');
+  box.classList.add('hidden');
+  box.querySelectorAll('.btn-open-importer-trigger, .btn-open-ref-trigger, #btn-hi-exam-group, #hi-topic').forEach(x => x.remove());
+  box.querySelector('#btn-hi-loadmore').textContent = 'Xem thêm...';
+  document.querySelectorAll('.nav-btn[data-tab="n3"]').forEach(b => b.insertAdjacentHTML('afterend', Object.entries(INFO).map(([l, v]) => `<button type="button" class="nav-btn" data-high="${l}">${v[0]} JLPT ${l}</button>`).join('')));
+  const nav = document.querySelector('[data-high]').parentElement;
+  nav.style.flexWrap = nav.parentElement.style.flexWrap = 'wrap';
+  const filter = e => {
+    const k = { 'hi-search': 'q', 'hi-status': 'st', 'hi-sort': 'sort' }[e.target.id];
+    if (k) { view[k] = e.target.value; view.max = 40; draw(); }
+  };
+  box.addEventListener('input', filter);
+  box.addEventListener('change', filter);
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id.startsWith('hi-cat-')) { view.t = b.id.slice(7); view.max = 40; draw(); }
+    if (b.id === 'btn-hi-loadmore') { view.max += 40; draw(); }
+    if (b.id === 'btn-hi-fc-group') { pref.level = view.level; pref.type = view.t; el('ln-fab').click(); }
   });
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-high]');
   if (!b) return;
   e.stopImmediatePropagation();
-  view.level = b.dataset.high;
-  document.querySelectorAll('.tab-panel').forEach(x => x.classList.toggle('hidden', x.id !== 'tab-high'));
+  view.level = b.dataset.high; view.max = 40;
+  document.querySelectorAll('.tab-panel').forEach(x => x.classList.toggle('hidden', x.id !== 'tab-hi'));
   document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x.dataset.high === view.level));
   draw();
 }, true);
-document.head.insertAdjacentHTML('beforeend', '<style>.nav-btn[data-high].active{background:#6d4bb5;color:#fff}</style>');
+document.head.insertAdjacentHTML('beforeend', `<style>
+.card-hi-accent{border-top:4px solid var(--c)}
+#tab-hi .section-title{color:var(--c)!important}
+.cat-pill.active-hi{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent)}
+.badge-hi{color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.nav-btn[data-high].active{background:#7048b6;color:#fff}
+.nav-btn[data-high="N1"].active{background:#9b1c4b}
+</style>`);
 })();
