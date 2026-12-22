@@ -74,7 +74,32 @@ add('N2', 'vocab', `
 矛盾|むじゅん|MÂU THUẪN|mâu thuẫn
 要求|ようきゅう|YÊU CẦU|yêu cầu
 予算|よさん|DỰ TOÁN|ngân sách
-利益|りえき|LỢI ÍCH|lợi nhuận`, V);
+利益|りえき|LỢI ÍCH|lợi nhuận
+圧力|あつりょく|ÁP LỰC|áp lực
+安定|あんてい|AN ĐỊNH|ổn định
+意図|いと|Ý ĐỒ|ý đồ
+一致|いっち|NHẤT TRÍ|thống nhất, khớp
+運用|うんよう|VẬN DỤNG|vận hành
+延期|えんき|DIÊN KỲ|hoãn
+改修|かいしゅう|CẢI TU|cải tạo, sửa chữa
+概要|がいよう|KHÁI YẾU|tóm tắt, khái quát
+確認|かくにん|XÁC NHẬN|xác nhận
+干渉|かんしょう|CAN THIỆP|va chạm, can thiệp
+完了|かんりょう|HOÀN LIỄU|hoàn tất
+記載|きさい|KÝ TẢI|ghi chép
+強度|きょうど|CƯỜNG ĐỘ|cường độ
+工程|こうてい|CÔNG TRÌNH|công đoạn, tiến độ
+施工|せこう|THI CÔNG|thi công
+仕様|しよう|SĨ DẠNG|thông số kỹ thuật
+図面|ずめん|ĐỒ DIỆN|bản vẽ
+寸法|すんぽう|THỐN PHÁP|kích thước
+打ち合わせ|うちあわせ||họp bàn
+納期|のうき|NẠP KỲ|hạn giao hàng
+見積もり|みつもり||báo giá, dự toán
+配置|はいち|PHỐI TRÍ|bố trí
+反映|はんえい|PHẢN ÁNH|phản ánh, cập nhật vào
+不具合|ふぐあい|BẤT CỤ HỢP|trục trặc
+方針|ほうしん|PHƯƠNG CHÂM|phương châm`, V);
 add('N2', 'kanji', `
 影|ẢNH|エイ|かげ|bóng
 響|HƯỞNG|キョウ|ひびく|vang, tác động
@@ -83,14 +108,70 @@ add('N2', 'kanji', `
 効|HIỆU|コウ|きく|hiệu lực
 率|SUẤT|リツ|ひきいる|tỷ lệ
 構|CẤU|コウ|かまえる|cấu trúc
-況|HUỐNG|キョウ||tình hình`, K);
+況|HUỐNG|キョウ||tình hình
+維|DUY|イ||duy trì
+違|VI|イ|ちがう|khác, sai
+募|MỘ|ボ|つのる|chiêu mộ
+拡|KHUẾCH|カク|ひろげる|mở rộng
+確|XÁC|カク|たしかめる|xác nhận
+基|CƠ|キ|もと|nền tảng
+規|QUY|キ||quy định
+模|MÔ|モ、ボ||khuôn mẫu
+供|CUNG|キョウ|そなえる|cung cấp
+給|CẤP|キュウ||cấp
+禁|CẤM|キン||cấm
+継|KẾ|ケイ|つぐ|kế thừa
+契|KHẾ|ケイ|ちぎる|giao ước
+設|THIẾT|セツ|もうける|lập, đặt
+限|HẠN|ゲン|かぎる|giới hạn
+貢|CỐNG|コウ|みつぐ|cống hiến
+渉|THIỆP|ショウ||can thiệp
+施|THI|シ、セ|ほどこす|thi hành
+需|NHU|ジュ||nhu cầu
+条|ĐIỀU|ジョウ||điều khoản
+処|XỬ|ショ||xử lý
+請|THỈNH|セイ|こう、うける|xin, nhận thầu
+専|CHUYÊN|セン|もっぱら|chuyên
+提|ĐỀ|テイ|さげる|đưa ra
+適|THÍCH|テキ||thích hợp
+導|ĐẠO|ドウ|みちびく|dẫn dắt
+判|PHÁN|ハン、バン||phán xét
+評|BÌNH|ヒョウ||bình phẩm
+析|TÍCH|セキ||phân tích
+証|CHỨNG|ショウ||bằng chứng
+益|ÍCH|エキ||lợi ích
+算|TOÁN|サン||tính`, K);
 add('N2', 'grammar', `
 ～にもかかわらず|普通形 + にもかかわらず|mặc dù... vẫn|雨にもかかわらず、大勢の人が来た。|Dù trời mưa, rất nhiều người đã đến.
 ～に伴って|N / V辞書形 + に伴って|cùng với, kéo theo|人口の増加に伴って、問題も増えた。|Dân số tăng kéo theo vấn đề cũng tăng.
 ～ざるを得ない|Vない + ざるを得ない|đành phải|中止せざるを得ない。|Đành phải hủy.
 ～次第|Vます + 次第|ngay sau khi|分かり次第、連絡します。|Biết được tôi sẽ liên lạc ngay.
 ～上で|Vた / Nの + 上で|sau khi (rồi mới)|確認した上で、返事します。|Xác nhận xong tôi sẽ trả lời.
-～わけにはいかない|V辞書形 + わけにはいかない|không thể (vì lý do, đạo lý)|休むわけにはいかない。|Không thể nghỉ được.`, G);
+～わけにはいかない|V辞書形 + わけにはいかない|không thể (vì lý do, đạo lý)|休むわけにはいかない。|Không thể nghỉ được.
+～一方だ|V辞書形 + 一方だ|ngày càng|物価は上がる一方だ。|Vật giá ngày càng tăng.
+～おそれがある|V辞書形/Nの + おそれがある|e rằng, có nguy cơ|大雨のおそれがある。|Có nguy cơ mưa lớn.
+～かねない|Vます + かねない|có thể (xấu)|事故になりかねない。|Có thể gây tai nạn.
+～かねる|Vます + かねる|khó mà (từ chối)|お答えしかねます。|Tôi khó trả lời được.
+～がたい|Vます + がたい|khó mà|信じがたい話だ。|Chuyện khó tin.
+～ないことには|Vない + ないことには|nếu không... thì|見ないことには分からない。|Không xem thì không biết.
+～に限らず|N + に限らず|không chỉ|子供に限らず大人も楽しめる。|Không chỉ trẻ em, người lớn cũng thích.
+～に際して|N/V辞書形 + に際して|khi, nhân dịp|契約に際して確認する。|Xác nhận khi ký hợp đồng.
+～に沿って|N + に沿って|theo đúng|方針に沿って進める。|Tiến hành theo phương châm.
+～に基づいて|N + に基づいて|dựa trên|図面に基づいて作成する。|Lập dựa trên bản vẽ.
+～を踏まえて|N + を踏まえて|căn cứ vào|結果を踏まえて検討する。|Xem xét dựa trên kết quả.
+～を通じて|N + を通じて|thông qua, suốt|一年を通じて暖かい。|Ấm suốt năm.
+～をめぐって|N + をめぐって|xoay quanh|予算をめぐって議論する。|Tranh luận về ngân sách.
+～ばかりか|普通形 + ばかりか|không những... mà|雨ばかりか風も強い。|Không những mưa mà gió cũng mạnh.
+～どころではない|N/V辞書形 + どころではない|không phải lúc|旅行どころではない。|Không phải lúc du lịch.
+～ものの|普通形 + ものの|tuy... nhưng|買ったものの使っていない。|Mua rồi nhưng không dùng.
+～つつある|Vます + つつある|đang dần|景気は回復しつつある。|Kinh tế đang dần hồi phục.
+～つつも|Vます + つつも|dù biết... vẫn|悪いと思いつつも食べた。|Biết không tốt vẫn ăn.
+～末に|Vた/Nの + 末に|sau một hồi|悩んだ末に決めた。|Đắn đo mãi rồi quyết.
+～あげく|Vた/Nの + あげく|rốt cuộc (xấu)|迷ったあげく、帰った。|Phân vân rốt cuộc đi về.
+～っこない|Vます + っこない|tuyệt đối không|できっこない。|Không thể nào làm được.
+～に相違ない|普通形 + に相違ない|chắc chắn là|彼の仕業に相違ない。|Chắc chắn anh ta làm.
+～にほかならない|N + にほかならない|chính là|成功は努力の結果にほかならない。|Thành công chính là nhờ nỗ lực.
+～ことから|普通形 + ことから|vì, từ việc|形が似ていることから名付けた。|Đặt tên vì hình giống.`, G);
 
 add('N1', 'vocab', `
 是正|ぜせい|THỊ CHÍNH|sửa cho đúng, chấn chỉnh
