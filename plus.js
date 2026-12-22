@@ -16,8 +16,8 @@ mergeCloudPayload = function (c) {
   return changed;
 };
 
-const all = () => [...new Map(['vocab', 'kanji', 'grammar'].flatMap(t => dataset[t].map(x => {
-  const k = x.id + '|' + (x.jp || x.char || x.pattern); // có mục trùng id nhưng khác nội dung
+const all = () => [...new Map(['vocab', 'kanji', 'grammar'].flatMap(t => [...dataset[t], ...(window.LN_HIGH || []).filter(x => x._t === t)].map(x => {
+  const k = x.id.replace(/^s_/, '') + '|' + (x.jp || x.char || x.pattern); // có mục trùng id nhưng khác nội dung
   return [k, { ...x, _t: t, _k: k }];
 }))).values()];
 const due = () => all().filter(x => S()[x._k]?.due <= Date.now()).sort((a, b) => S()[a._k].due - S()[b._k].due);
@@ -48,7 +48,7 @@ function home(note = '') {
   cur = null;
   dlg.innerHTML = `<h2>Ôn hôm nay</h2>${note && `<p>${note}</p>`}
   <p>Chuỗi ${streak()} ngày. Đã ôn ${D()[key()] || 0} lượt hôm nay.<br>${due().length} mục đến hạn, ${freshList().length} mục mới.</p>
-  ${sel('level', [['N5', 'N5'], ['N4', 'N4'], ['N3', 'N3']])}
+  ${sel('level', [['N5', 'N5'], ['N4', 'N4'], ['N3', 'N3'], ['N2', 'N2'], ['N1', 'N1']])}
   ${sel('type', [['vocab', 'Từ vựng'], ['kanji', 'Kanji'], ['grammar', 'Ngữ pháp']])}
   ${sel('mode', [['see', 'Nhìn chữ'], ['hear', 'Nghe'], ['type', 'Gõ cách đọc']])}
   ${sel('fresh', [5, 10, 20, 30].map(n => [n, n + ' mục mới/ngày']))}
@@ -148,4 +148,51 @@ window.addEventListener('keydown', e => {
   if (!shown && (e.key === 'Enter' || (e.key === ' ' && e.target.id !== 'ln-in'))) { e.preventDefault(); show(); }
   else if (shown && /^[1-4]$/.test(e.key)) { e.preventDefault(); grade(e.key - 1); }
 }, true);
+/* Sửa id trùng: mục mẫu có sẵn đổi sang s_..., chép trạng thái đã học sang */
+function fixIds() {
+  for (const [t, starter] of [['vocab', STARTER_VOCAB], ['kanji', STARTER_KANJI], ['grammar', STARTER_GRAMMAR]]) {
+    const front = x => x.jp || x.char || x.pattern, mine = new Map(starter.map(x => [x.id, front(x)])), count = {};
+    for (const x of dataset[t]) count[x.id] = (count[x.id] || 0) + 1;
+    dataset[t] = dataset[t].map(x => {
+      if (count[x.id] < 2 || mine.get(x.id) !== front(x)) return x;
+      const id = 's_' + x.id;
+      if (appState.items[x.id]) appState.items[id] ||= { ...appState.items[x.id] };
+      return { ...x, id };
+    });
+  }
+}
+const render = renderActiveTab;
+renderActiveTab = function (...a) { fixIds(); return render.apply(this, a); };
+
+/* Tab N2, N1: danh sách có tìm kiếm */
+function list(level, term = '') {
+  const t = term.toLowerCase();
+  dlg.querySelector('#ln-list').innerHTML = all().filter(x => x.level === level && Object.values(x).join(' ').toLowerCase().includes(t))
+    .map(x => `<p style="text-align:left"><b lang="ja">${h(front(x))}</b> <span lang="ja">${h(x.reading || [x.on, x.kun].filter(Boolean).join(' / ') || x.structure)}</span><br>${h(x.hanViet)} ${h(x.meaning)}
+    <button data-say="${h(x.reading || x.kun || x.on || x.exampleJp)}">Nghe</button><button data-known="${h(x.id)}" data-level="${level}">${getItemStatus(x.id) === 'mastered' ? '✓ Đã thuộc' : 'Đánh dấu thuộc'}</button></p>`).join('');
+}
+function openLevel(level) {
+  const c = getComputedStyle(document.body);
+  Object.assign(dlg.style, { background: c.backgroundColor, color: c.color });
+  cur = null;
+  dlg.innerHTML = `<h2>JLPT ${level}</h2><input id="ln-find" data-level="${level}" placeholder="Tìm từ, kanji, nghĩa">
+  <p><button class="main" data-review="${level}">Ôn ${level}</button><button data-act="close">Đóng</button></p><div id="ln-list"></div>`;
+  list(level);
+  if (!dlg.open) dlg.showModal();
+}
+dlg.addEventListener('input', e => { if (e.target.id === 'ln-find') list(e.target.dataset.level, e.target.value); });
+dlg.addEventListener('click', async e => {
+  const { say: word, known, level, review } = e.target.dataset;
+  if (word) speakJP(word);
+  if (review) { pref.level = review; home(); }
+  if (known) {
+    await setItemStatus(known, getItemStatus(known) === 'mastered' ? 'new' : 'mastered');
+    list(level, dlg.querySelector('#ln-find').value);
+  }
+});
+window.addEventListener('load', () => {
+  const last = [...document.querySelectorAll('.nav-btn[data-tab="n3"]')];
+  for (const b of last) b.insertAdjacentHTML('afterend', ['N2', 'N1'].map(l => `<button type="button" class="nav-btn" data-high="${l}">JLPT ${l}</button>`).join(''));
+  document.querySelectorAll('[data-high]').forEach(b => b.onclick = () => openLevel(b.dataset.high));
+});
 })();
