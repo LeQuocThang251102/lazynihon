@@ -20,15 +20,21 @@
 
   function toRomaji(kana) {
     if (!kana) return '';
+    const hira = kana.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
     let out = '';
-    for (let i = 0; i < kana.length; i++) {
-      const ch = kana[i];
-      if (ch === 'っ' && i + 1 < kana.length) {
-        const nextPair = KANA_MAP[kana.slice(i + 1, i + 3)] || KANA_MAP[kana[i + 1]] || '';
+    for (let i = 0; i < hira.length; i++) {
+      const ch = hira[i];
+      if (ch === 'ー') {
+        const m = out.match(/[aeiou]$/i);
+        if (m) out += m[0];
+        continue;
+      }
+      if (ch === 'っ' && i + 1 < hira.length) {
+        const nextPair = KANA_MAP[hira.slice(i + 1, i + 3)] || KANA_MAP[hira[i + 1]] || '';
         if (nextPair) out += nextPair[0];
         continue;
       }
-      const two = KANA_MAP[kana.slice(i, i + 2)];
+      const two = KANA_MAP[hira.slice(i, i + 2)];
       if (two) { out += two; i++; continue; }
       out += KANA_MAP[ch] || ch;
     }

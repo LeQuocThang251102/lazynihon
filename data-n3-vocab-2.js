@@ -20,15 +20,21 @@
 
   function toRomaji(kana) {
     if (!kana) return '';
+    const hira = kana.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
     let out = '';
-    for (let i = 0; i < kana.length; i++) {
-      const ch = kana[i];
-      if (ch === 'っ' && i + 1 < kana.length) {
-        const nextPair = KANA_MAP[kana.slice(i + 1, i + 3)] || KANA_MAP[kana[i + 1]] || '';
+    for (let i = 0; i < hira.length; i++) {
+      const ch = hira[i];
+      if (ch === 'ー') {
+        const m = out.match(/[aeiou]$/i);
+        if (m) out += m[0];
+        continue;
+      }
+      if (ch === 'っ' && i + 1 < hira.length) {
+        const nextPair = KANA_MAP[hira.slice(i + 1, i + 3)] || KANA_MAP[hira[i + 1]] || '';
         if (nextPair) out += nextPair[0];
         continue;
       }
-      const two = KANA_MAP[kana.slice(i, i + 2)];
+      const two = KANA_MAP[hira.slice(i, i + 2)];
       if (two) { out += two; i++; continue; }
       out += KANA_MAP[ch] || ch;
     }
@@ -667,7 +673,7 @@
 軟膏|なんこう|NHUYỄN CAO|Thuốc mỡ bôi ngoài da|虫刺されに軟膏を薄く塗っておく。|Bôi một lớp mỏng thuốc mỡ lên vết côn trùng cắn.
 錠剤|じょうざい|ĐĨNH TỄ|Thuốc viên nén|粉薬より錠剤の方が飲みやすいです。|Thuốc viên dễ uống hơn thuốc bột.
 粉薬|こなぐすり|PHẤN DƯỢC|Thuốc dạng bột|苦い粉薬をたっぷりの水で飲み込んだ。|Uống gói thuốc bột đắng với thật nhiều nước.
-痛み止め|いためどめ|THỐNG CHỈ|Thuốc giảm đau|頭痛がひどいので痛み止めを飲んだ。|Đau đầu dữ dội quá nên tôi uống thuốc giảm đau.
+痛み止め|いたみどめ|THỐNG CHỈ|Thuốc giảm đau|頭痛がひどいので痛み止めを飲んだ。|Đau đầu dữ dội quá nên tôi uống thuốc giảm đau.
 うがい|うがい||Súc miệng/họng|外から帰ったら手洗いとうがいを欠かさない。|Về nhà là không bao giờ quên rửa tay và súc họng.
 救急箱|きゅうきゅうばこ|CẤP CỨU TƯƠNG|Hộp y tế sơ cứu|いざという時のため救急箱を常備している。|Luôn để sẵn hộp sơ cứu y tế phòng khi cần.
 応急処置|おうきゅうしょち|ỨNG CẤP XỬ TRÍ|Sơ cứu khẩn cấp|怪我をしたらすぐに適切な応急処置をする。|Bị thương phải lập tức thực hiện sơ cứu đúng cách.
