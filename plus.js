@@ -212,7 +212,46 @@ renderActiveTab = function (...a) {
   if (tab && !tab.classList.contains('hidden')) draw();
   return r;
 };
+/* Bộ Nhớ và dòng thống kê: thêm N2, N1 (dữ liệu nằm trong LN_HIGH, không nằm trong dataset) */
+const HIGH = ['N2', 'N1'];
+const stats = updateHeaderAndDatasetStats;
+updateHeaderAndDatasetStats = function (...a) {
+  stats.apply(this, a);
+  const items = all(), n = (L, t) => items.filter(x => x.level === L && x._t === t).length;
+  el('header-counts').textContent += HIGH.map(L => ` • ${L}: ${n(L, 'vocab')}t/${n(L, 'kanji')}K/${n(L, 'grammar')}G`).join('');
+  let box = el('ds-count-high');
+  if (!box) {
+    el('ds-saved-meta').insertAdjacentHTML('beforebegin', '<div id="ds-count-high"></div>');
+    box = el('ds-count-high');
+  }
+  box.textContent = HIGH.map(L => `${L}: ${n(L, 'vocab')} từ, ${n(L, 'kanji')} Kanji, ${n(L, 'grammar')} ngữ pháp`).join(' • ');
+};
+const memory = renderMemoryTab;
+renderMemoryTab = function (...a) {
+  memory.apply(this, a);
+  const stat = el('memory-stats-grid'), list = el('memory-items-list');
+  if (!stat || !list) return;
+  const items = all();
+  const boxes = HIGH.map(L => {
+    const mine = items.filter(x => x.level === L), done = mine.filter(x => getItemStatus(x.id) === 'mastered').length;
+    const pct = mine.length ? Math.round(done / mine.length * 100) : 0;
+    return `<div class="stat-box"><div class="stat-num" style="color:${INFO[L][2]}">${done} / ${mine.length}</div>
+      <div class="stat-lbl">${INFO[L][0]} JLPT ${L} (Tổng) (${pct}%)</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
+  }).join('');
+  stat.lastElementChild.insertAdjacentHTML('beforebegin', boxes); // đặt trước ô Đọc hiểu
+  const picked = items.filter(x => (ui.memLevel === 'ALL' || x.level === ui.memLevel) && (ui.memFilter === 'mastered'
+    ? getItemStatus(x.id) === 'mastered'
+    : getItemStatus(x.id) === 'learning' || (appState.items[x.id]?.wrongCount || 0) > 0));
+  list.innerHTML = picked.slice(0, 60).map(x => HIGH.includes(x.level)
+    ? renderItemCardHtml(x._t, full(x)).replace(/badge-n5/g, 'badge-' + x.level.toLowerCase())
+    : renderItemCardHtml(x._t, x)).join('')
+    || '<div style="grid-column:1/-1;text-align:center;padding:26px;color:var(--muted)">Chưa có mục nào trong danh sách này.</div>';
+};
+
 window.addEventListener('load', () => {
+  updateHeaderAndDatasetStats();
+  renderActiveTab();
   for (const L of ['N2', 'N1']) {
     const p = L.toLowerCase(), box = el('tab-' + p);
     box.querySelectorAll(`#btn-${p}-exam-group, #${p}-topic, .btn-open-importer-trigger, .btn-open-ref-trigger`).forEach(x => x.remove());

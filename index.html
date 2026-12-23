@@ -2051,7 +2051,7 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">🧠 Bộ Nhớ, Tiến Độ &amp; Đồng Bộ Dữ Liệu</h2>
-            <p class="section-sub">Theo dõi tiến độ N5 – N4 – N3, quản lý gói dữ liệu và đồng bộ 2 chiều Google Drive.</p>
+            <p class="section-sub">Theo dõi tiến độ N5 → N1, quản lý gói dữ liệu và đồng bộ 2 chiều Google Drive.</p>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:6px;">
             <button type="button" class="btn btn-primary btn-sm btn-open-importer-trigger">📦 Nhập gói dữ liệu</button>
@@ -2102,11 +2102,13 @@
             <button type="button" class="seg-btn" data-mem-filter="mastered">✓ Đã thuộc</button>
           </div>
           <select id="mem-level-filter">
-            <option value="ALL">Tất cả cấp độ (N5 – N4 – N3)</option>
+            <option value="ALL">Tất cả cấp độ (N5 → N1)</option>
             <option value="N5">📘 Chỉ JLPT N5</option>
             <option value="N4">📕 Chỉ JLPT N4</option>
             <option value="N3">📗 Chỉ JLPT N3</option>
-          </select>
+              <option value="N2">📙 Chỉ JLPT N2</option>
+              <option value="N1">📓 Chỉ JLPT N1</option>
+            </select>
         </div>
 
         <div id="memory-items-list" class="items-grid"></div>
@@ -7964,6 +7966,9 @@ function doPost(e) {
   </script>
 <script src="fixes.js"></script>
 <script src="data-n2n1.js"></script>
+<script src="data-n2-vocab-full.js"></script>
+<script src="data-n2-kanji-full.js"></script>
+<script src="data-n2-grammar-full.js"></script>
 <script src="plus.js"></script>
 <script src="extras.js"></script>
 </body>
