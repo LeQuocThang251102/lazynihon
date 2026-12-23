@@ -111,7 +111,7 @@ function draw() {
     <button data-act="close">Đóng</button></div>
     <div>${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" aria-pressed="${k === mode}">${v}</button>`).join('')}</div>
     ${views[mode]() || '<p>Cấp này chưa đủ dữ liệu cho bài này. Hãy chọn cấp khác.</p>'}
-    <p><small>Đúng ${score[0]}/${score[1]}</small></p>`;
+    <p><small id="kl-score">Đúng ${score[0]}/${score[1]}</small></p>`;
   if ($('#kl-cv')) pad();
 }
 function pad() {
@@ -135,6 +135,7 @@ function model() {
 async function result(ok) {
   if (done) return;
   done = true; score[1]++; if (ok) score[0]++;
+  $('#kl-score').textContent = `Đúng ${score[0]}/${score[1]}`;
   const fb = $('#kl-fb');
   if (fb) fb.innerHTML = `<p><b>${ok ? 'Đúng' : 'Chưa đúng'}</b></p>${info(cur)}${mode === 'on' ? `<p><small>${h(rule(cur))}</small></p>` : ''}
     <p><small>${h(memoOf(cur) || cur.hint || cur.note || '')}</small></p>`;

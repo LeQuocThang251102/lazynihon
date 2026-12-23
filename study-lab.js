@@ -129,6 +129,7 @@ dlg.addEventListener('click', e => {
   } else {
     const ok = pick === cur.answer;
     b.className = ok ? 'ok' : 'no';
+    dlg.querySelector(`[data-pick="${CSS.escape(cur.answer)}"]`).className = 'ok';
     answer(ok, `<p lang="ja">${h(cur.ja)}</p><p><small>${h(cur.why || (ok ? '' : 'Câu gốc dùng ' + cur.answer))}</small></p>`);
   }
 });
