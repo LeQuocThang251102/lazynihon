@@ -185,72 +185,57 @@ function romaji(kana = '') {
 const full = x => ({ topic: NAMES[x._t][1], romaji: x._t === 'vocab' ? romaji(x.reading) : '', hanViet: '', on: '', kun: '', strokes: '', example: '', note: '', exJp: '', exVi: '', ...x });
 const el = id => document.getElementById(id);
 function draw() {
-  const box = el('tab-hi'), L = view.level, [icon, name, color] = INFO[L], term = view.q.toLowerCase();
+  const L = view.level, P = L.toLowerCase(), box = el('tab-' + P), [icon, name] = INFO[L], term = view.q.toLowerCase();
   const items = all().filter(x => x.level === L).map(full);
-  box.style.setProperty('--c', color);
   box.querySelector('.section-title').textContent = `${icon} Giáo Trình JLPT ${L} (${name})`;
   box.querySelector('.section-sub').textContent = `Từ vựng, Chữ Hán Kanji và Ngữ pháp ${L}.`;
-  el('btn-hi-fc-group').textContent = `🗂️ Flashcard ${L} này`;
+  el(`btn-${P}-fc-group`).textContent = `🗂️ Flashcard ${L} này`;
   for (const [t, [ic, label]] of Object.entries(NAMES)) {
-    const b = el('hi-cat-' + t);
+    const b = el(`${P}-cat-${t}`);
     b.textContent = `${ic} ${label} ${L} (${items.filter(x => x._t === t).length})`;
-    b.classList.toggle('active-hi', t === view.t);
+    b.classList.toggle('active-' + P, t === view.t);
   }
   let list = items.filter(x => x._t === view.t && (view.st === 'all' || getItemStatus(x.id) === view.st)
     && Object.values(x).join(' ').toLowerCase().includes(term));
   if (view.sort === 'unlearned') list.sort((a, b) => (getItemStatus(a.id) === 'mastered') - (getItemStatus(b.id) === 'mastered'));
   if (view.sort === 'kana') list.sort((a, b) => (a.reading || a.on || a.pattern).localeCompare(b.reading || b.on || b.pattern, 'ja'));
   const shown = list.slice(0, view.max);
-  el('hi-result-info').textContent = `JLPT ${L} • ${NAMES[view.t][1]} • Hiển thị ${shown.length} / ${list.length} mục phù hợp.`;
-  el('hi-list').innerHTML = shown.map(x => renderItemCardHtml(x._t, x).replace(/badge-n5/g, 'badge-hi')).join('')
+  el(`${P}-result-info`).textContent = `JLPT ${L} • ${NAMES[view.t][1]} • Hiển thị ${shown.length} / ${list.length} mục phù hợp.`;
+  el(`${P}-list`).innerHTML = shown.map(x => renderItemCardHtml(x._t, x).replace(/badge-n5/g, 'badge-' + P)).join('')
     || '<p>Không có mục nào khớp. Thử đổi bộ lọc hoặc từ khóa.</p>';
-  el('btn-hi-loadmore').classList.toggle('hidden', list.length <= view.max);
+  el(`btn-${P}-loadmore`).classList.toggle('hidden', list.length <= view.max);
 }
 const render2 = renderActiveTab;
 renderActiveTab = function (...a) {
   const r = render2.apply(this, a);
-  if (el('tab-hi') && !el('tab-hi').classList.contains('hidden')) draw();
+  const tab = el('tab-' + view.level.toLowerCase());
+  if (tab && !tab.classList.contains('hidden')) draw();
   return r;
 };
 window.addEventListener('load', () => {
-  const n3 = el('tab-n3');
-  n3.insertAdjacentHTML('afterend', n3.outerHTML.replace(/n3/g, 'hi').replace(/N3/g, 'N2'));
-  const box = el('tab-hi');
-  box.classList.add('hidden');
-  box.querySelectorAll('.btn-open-importer-trigger, .btn-open-ref-trigger, #btn-hi-exam-group, #hi-topic').forEach(x => x.remove());
-  box.querySelector('#btn-hi-loadmore').textContent = 'Xem thêm...';
-  document.querySelectorAll('.nav-btn[data-tab="n3"]').forEach(b => b.insertAdjacentHTML('afterend', Object.entries(INFO).map(([l, v]) => `<button type="button" class="nav-btn" data-high="${l}">${v[0]} JLPT ${l}</button>`).join('')));
-  const nav = document.querySelector('[data-high]').parentElement;
-  nav.style.flexWrap = nav.parentElement.style.flexWrap = 'wrap';
-  const filter = e => {
-    const k = { 'hi-search': 'q', 'hi-status': 'st', 'hi-sort': 'sort' }[e.target.id];
-    if (k) { view[k] = e.target.value; view.max = 40; draw(); }
-  };
-  box.addEventListener('input', filter);
-  box.addEventListener('change', filter);
-  box.addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.id.startsWith('hi-cat-')) { view.t = b.id.slice(7); view.max = 40; draw(); }
-    if (b.id === 'btn-hi-loadmore') { view.max += 40; draw(); }
-    if (b.id === 'btn-hi-fc-group') { pref.level = view.level; pref.type = view.t; el('ln-fab').click(); }
-  });
+  for (const L of ['N2', 'N1']) {
+    const p = L.toLowerCase(), box = el('tab-' + p);
+    box.querySelectorAll(`#btn-${p}-exam-group, #${p}-topic, .btn-open-importer-trigger, .btn-open-ref-trigger`).forEach(x => x.remove());
+    const show = () => { view.level = L; view.max = 40; draw(); };
+    document.querySelectorAll(`.nav-btn[data-tab="${p}"]`).forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.tab-panel').forEach(x => x.classList.toggle('hidden', x !== box));
+      document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x.dataset.tab === p));
+      for (const [id, k] of [['search', 'q'], ['status', 'st'], ['sort', 'sort']]) view[k] = el(`${p}-${id}`)?.value || (k === 'q' ? '' : view[k]);
+      show();
+    }));
+    const filter = e => {
+      const k = { [p + '-search']: 'q', [p + '-status']: 'st', [p + '-sort']: 'sort' }[e.target.id];
+      if (k) { view[k] = e.target.value; view.max = 40; draw(); }
+    };
+    box.addEventListener('input', filter);
+    box.addEventListener('change', filter);
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.id.startsWith(p + '-cat-')) { view.t = b.id.slice(7); view.max = 40; draw(); }
+      if (b.id === `btn-${p}-loadmore`) { view.max += 40; draw(); }
+      if (b.id === `btn-${p}-fc-group`) { pref.level = L; pref.type = view.t; el('ln-fab').click(); }
+    });
+  }
 });
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-high]');
-  if (!b) return;
-  e.stopImmediatePropagation();
-  view.level = b.dataset.high; view.max = 40;
-  document.querySelectorAll('.tab-panel').forEach(x => x.classList.toggle('hidden', x.id !== 'tab-hi'));
-  document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x.dataset.high === view.level));
-  draw();
-}, true);
-document.head.insertAdjacentHTML('beforeend', `<style>
-.card-hi-accent{border-top:4px solid var(--c)}
-#tab-hi .section-title{color:var(--c)!important}
-.cat-pill.active-hi{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent)}
-.badge-hi{color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
-.nav-btn[data-high].active{background:#7048b6;color:#fff}
-.nav-btn[data-high="N1"].active{background:#9b1c4b}
-</style>`);
 })();
