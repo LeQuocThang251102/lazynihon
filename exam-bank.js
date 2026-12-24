@@ -25,7 +25,10 @@ const vi = x => x.exVi || x.exampleVi || '';
 function build(L, n) {
   seed = (n * 7919 + Number(L[1]) * 104729) % 2147483646 + 1;
   const high = new Set((window.LN_HIGH || []).filter(x => x._t === 'vocab').map(x => x.jp));
-  const V = of('vocab', L).filter(x => !(L === 'N5' || L === 'N4') || !high.has(x.jp)), G = of('grammar', L), K = V.filter(x => /[一-鿿]/.test(x.jp) && x.reading);
+  const highK = new Set((window.LN_HIGH || []).filter(x => x._t === 'kanji').map(x => x.char));
+  const kana = v => /^[ぁ-ゖァ-ヺー～〜・（）() 、]+$/.test(v || '');
+  const V = of('vocab', L).filter(x => kana(x.reading) && !/[A-Za-zÀ-ỹ]{2}/.test(x.jp) && (!(L === 'N5' || L === 'N4') || !(high.has(x.jp) || highK.has(x.jp))));
+  const G = of('grammar', L), K = V.filter(x => /[一-鿿]/.test(x.jp));
   const take = (list, count, fn) => {
     const out = [];
     for (const x of mix(list)) { if (out.length === count) break; const q = fn(x); if (q) out.push(q); }
@@ -38,12 +41,13 @@ function build(L, n) {
       .sort((a, b) => score(b) - score(a)).slice(0, 6).map(f);
   };
   const core = x => String(x.pattern).replace(/[〜～]/g, '').replace(/（.*?）|\(.*?\)/g, '').split(/[\/・]/)[0].trim();
-  const cores = G.map(core).filter(Boolean);
+  const jpOnly = v => /^[ぁ-ゖァ-ヺー一-鿿々、 ]+$/.test(v); // bỏ tiêu đề mẫu có tiếng Việt
+  const cores = G.map(core).filter(jpOnly);
   return [
     ...take(K, 8, x => make('問題1 Cách đọc kanji', `「${x.jp}」の読み方は？`, x.reading, alike(x, K, y => y.reading), x, x.meaning)),
     ...take(K, 7, x => make('問題2 Cách viết', `「${x.reading}」（${x.meaning}）を漢字で書くと？`, x.jp, alike(x, K, y => y.jp), x, x.meaning)),
     ...take(V.filter(x => ex(x).includes(x.jp) && x.jp.length > 1), 7, x => make('問題3 Từ theo ngữ cảnh', ex(x).replace(x.jp, '（　　）'), x.jp, alike(x, V, y => y.jp), x, vi(x))),
-    ...take(G.filter(x => core(x).length > 1 && ex(x).includes(core(x))), 6, x => make('問題4 Ngữ pháp', ex(x).replace(core(x), '（　　）'), core(x), cores, x, `${x.pattern}: ${x.meaning}`)),
+    ...take(G.filter(x => jpOnly(core(x)) && core(x).length > 1 && ex(x).includes(core(x))), 6, x => make('問題4 Ngữ pháp', ex(x).replace(core(x), '（　　）'), core(x), cores, x, `${x.pattern}: ${x.meaning}`)),
     ...take([...G, ...V].filter(x => chunks(ex(x)).length >= 4), 4, x => {
       const c = chunks(ex(x)), s = rnd() * (c.length - 3) | 0, four = c.slice(s, s + 4);
       return make('問題5 Câu ★ (mảnh ở ô thứ 3)', `${c.slice(0, s).join('')} ＿ ＿ ★ ＿ ${c.slice(s + 4).join('')}\n【${mix(four).join(' ／ ')}】`, four[2], four, x, ex(x));
@@ -53,7 +57,7 @@ function build(L, n) {
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 .eb-switch{display:inline-flex;gap:4px;padding:4px;margin-bottom:16px;border-radius:12px;background:#8881}
-.eb-switch button,#eb button,#eb-dlg button{font:inherit;color:inherit;background:transparent;border:1.5px solid #8884;border-radius:10px;padding:7px 14px;cursor:pointer}
+.eb-switch button,#eb button{font:inherit;color:inherit;background:transparent;border:1.5px solid #8884;border-radius:10px;padding:7px 14px;cursor:pointer}
 .eb-switch button{border:0;font-weight:700}
 .eb-switch [aria-pressed=true],#eb [aria-pressed=true],#eb .go{background:#2f4a7c;color:#fff}
 #exam-lobby.bank>:not(.eb-switch,#eb){display:none!important}
@@ -64,27 +68,16 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #eb .grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;height:54px;padding:2px;font-weight:700}
 #eb .grid small{font-size:11px;font-weight:400}
 #eb .grid .pass{background:#2e9e5b22;border-color:#2e9e5b}#eb .grid .fail{background:#c93b2b1c;border-color:#c93b2b}
+#tab-exam:not(.eb-run)>#eb-run{display:none}
 #eb p{font-size:13px;opacity:.75;margin:8px 0 0}
-#eb-dlg{margin:auto;width:min(760px,96vw);height:min(820px,94dvh);max-height:none;padding:0;border:0;border-radius:18px;box-shadow:0 24px 70px #0007}
-#eb-dlg::backdrop{background:#101828b0;backdrop-filter:blur(4px)}
-#eb-dlg header{position:sticky;top:0;z-index:1;padding:12px 18px;background:#2f4a7c;color:#fff}
-#eb-dlg header div{display:flex;gap:10px;align-items:center;justify-content:space-between}
-#eb-dlg header button{color:#fff;border-color:#fff6}
-#eb-time{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-#eb-dlg progress{display:block;width:100%;height:6px;margin-top:10px;accent-color:#ffd166}
-#eb-dlg fieldset{border:1px solid #8883;border-radius:14px;margin:14px 16px;padding:16px;background:#8880d}
-#eb-dlg fieldset small{display:inline-block;padding:2px 10px;border-radius:99px;background:#2f4a7c22;font-weight:700}
-#eb-dlg .q{font-size:21px;line-height:1.7;white-space:pre-line;margin:10px 0 12px;font-family:"Yu Mincho","Hiragino Mincho ProN",serif}
-#eb-dlg .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px}
-#eb-dlg label{display:flex;gap:10px;align-items:center;border:1.5px solid #8885;border-radius:12px;padding:11px 14px;cursor:pointer;font-size:17px}
-#eb-dlg label:has(input:checked){border-color:#2f4a7c;background:#2f4a7c1c}
-#eb-dlg label:has(input:focus-visible){outline:3px solid #2f4a7c}
-#eb-dlg label.ok{background:#2e9e5b;border-color:#2e9e5b;color:#fff}#eb-dlg label.no{background:#c93b2b;border-color:#c93b2b;color:#fff}
-#eb-dlg .why{margin-top:8px;font-size:14px}
-#eb-dlg .submit{display:block;margin:18px auto;padding:12px 40px;background:#c93b2b;border-color:#c93b2b;color:#fff;font-weight:700}
+#tab-exam.eb-run>:not(#eb-run){display:none!important}
+#eb-run .quiz-opt.selected{border-color:#2f4a7c;background:#2f4a7c;color:#fff}
+#eb-run .quiz-opt.ok{background:#2e9e5b;border-color:#2e9e5b;color:#fff}
+#eb-run .quiz-opt.no{background:#c93b2b;border-color:#c93b2b;color:#fff}
+#eb-run .jp{font-size:20px;font-weight:800;margin-bottom:6px;white-space:pre-line}
 </style>`);
-document.body.insertAdjacentHTML('beforeend', '<dialog id="eb-dlg"></dialog>');
-const dlg = document.getElementById('eb-dlg');
+const tab = document.getElementById('tab-exam');
+const run = Object.assign(document.createElement('div'), { id: 'eb-run', className: 'card' });
 const lobby = document.getElementById('exam-lobby');
 const host = Object.assign(document.createElement('div'), { id: 'eb' });
 const tabs = Object.assign(document.createElement('div'), { className: 'eb-switch' });
@@ -113,18 +106,22 @@ function list() {
 const clock = () => `${left / 60 | 0}:${String(left % 60).padStart(2, '0')}`;
 function open(n) {
   no = n; quiz = build(level, n); picks = []; left = 25 * 60;
-  const c = getComputedStyle(document.body);
-  Object.assign(dlg.style, { background: c.backgroundColor, color: c.color });
-  dlg.innerHTML = `<header><div><b>${level}・Đề ${n}</b><span id="eb-time">${clock()}</span><button data-a="close">Đóng</button></div><progress max="${quiz.length}" value="0" aria-label="Số câu đã chọn"></progress></header>
-    ${quiz.map((q, i) => `<fieldset><small>${q.type}</small><div class="q" lang="ja">${i + 1}. ${h(q.q)}</div>
-      <div class="opts">${q.opts.map((o, j) => `<label lang="ja"><input type="radio" name="eb${i}" value="${j}">${h(o)}</label>`).join('')}</div><div class="why"></div></fieldset>`).join('')}
-    <button class="submit" data-a="submit">Nộp bài</button>`;
-  dlg.showModal(); dlg.scrollTop = 0;
+  run.innerHTML = `<div class="section-head"><div><h2 class="section-title">Ngân hàng đề ${level} – Đề ${n}</h2>
+      <p class="section-sub" id="eb-meta" aria-live="polite">0 / ${quiz.length} câu đã chọn đáp án</p></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="badge badge-n4" id="eb-time" style="font-size:13.5px;padding:6px 12px">⏱ ${clock()}</span>
+      <button type="button" class="btn btn-success btn-sm" data-a="submit">✓ Nộp bài</button><button type="button" class="btn btn-outline btn-sm" data-a="close">Thoát</button></div></div>
+    <div style="display:flex;flex-direction:column;gap:12px">${quiz.map((q, i) => `<div class="card" data-q="${i}" style="background:var(--card-alt);margin-bottom:0;padding:14px">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="badge badge-hv">Câu ${i + 1}</span><span style="font-size:12px;color:var(--muted)">${q.type}</span></div>
+      <div class="jp" lang="ja">${h(q.q)}</div>
+      <div class="quiz-options">${q.opts.map((o, j) => `<button type="button" class="quiz-opt" data-o="${j}" lang="ja">${String.fromCharCode(65 + j)}. ${h(o)}</button>`).join('')}</div>
+      <div class="why section-sub"></div></div>`).join('')}</div>`;
+  tab.classList.add('eb-run');
+  run.scrollIntoView();
   const end = Date.now() + left * 1000;
   clearInterval(timer);
   timer = setInterval(() => {
     left = Math.max(0, Math.round((end - Date.now()) / 1000));
-    dlg.querySelector('#eb-time').textContent = clock();
+    run.querySelector('#eb-time').textContent = `⏱ ${clock()}`;
     if (!left) submit();
   }, 1000);
 }
@@ -132,23 +129,25 @@ async function submit() {
   clearInterval(timer);
   let right = 0;
   const wrong = [];
-  dlg.querySelectorAll('fieldset').forEach((f, i) => {
-    const q = quiz[i], chosen = f.querySelector('input:checked');
-    const ok = chosen && q.opts[chosen.value] === q.right;
+  quiz.forEach((q, i) => {
+    const card = run.querySelector(`[data-q="${i}"]`), ok = q.opts[picks[i]] === q.right;
     if (ok) right++; else wrong.push(q.id);
-    f.querySelectorAll('input').forEach(r => {
-      r.disabled = true;
-      if (q.opts[r.value] === q.right) r.parentElement.className = 'ok';
-      else if (r.checked) r.parentElement.className = 'no';
+    card.querySelectorAll('.quiz-opt').forEach((b, j) => {
+      b.disabled = true;
+      b.classList.remove('selected');
+      if (q.opts[j] === q.right) b.classList.add('ok');
+      else if (picks[i] === j) b.classList.add('no');
     });
-    f.querySelector('.why').textContent = q.why || '';
+    card.querySelector('.why').textContent = q.why || '';
   });
   const result = `${right}/${quiz.length}`, all = load();
   all[level + '-' + no] = result;
   try { localStorage.setItem(KEY, JSON.stringify(all)); } catch {}
-  dlg.querySelector('.submit').remove();
-  dlg.querySelector('#eb-time').textContent = `Đúng ${result}`;
-  dlg.scrollTop = 0;
+  run.querySelector('[data-a=submit]').remove();
+  run.querySelector('[data-a=close]').textContent = '← Về danh sách đề';
+  run.querySelector('#eb-time').textContent = `Đúng ${result}`;
+  run.querySelector('#eb-meta').textContent = `Bạn đúng ${result} câu (${Math.round(right / quiz.length * 100)}%).`;
+  run.scrollIntoView();
   list();
   for (const id of wrong) await setItemStatus(id, 'learning', 1);
 }
@@ -157,14 +156,22 @@ host.addEventListener('click', e => {
   if (b?.dataset.l) { level = b.dataset.l; list(); }
   if (b?.dataset.n) open(+b.dataset.n);
 });
-dlg.addEventListener('click', e => {
-  const a = e.target.dataset.a;
-  if (a === 'close') dlg.close();
-  if (a === 'submit' && (dlg.querySelectorAll('input:checked').length === quiz.length || e.target.dataset.sure)) submit();
-  else if (a === 'submit') { e.target.dataset.sure = 1; e.target.textContent = 'Còn câu bỏ trống. Bấm lần nữa để nộp'; }
+run.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const { a, o } = b.dataset;
+  if (a === 'close') { clearInterval(timer); tab.classList.remove('eb-run'); run.innerHTML = ''; }
+  if (a === 'submit') {
+    if (picks.filter(p => p !== undefined).length === quiz.length || b.dataset.sure) submit();
+    else { b.dataset.sure = 1; b.textContent = 'Còn câu trống, bấm lần nữa'; }
+  }
+  if (o !== undefined) {
+    const card = b.closest('[data-q]');
+    picks[card.dataset.q] = +o;
+    card.querySelectorAll('.quiz-opt').forEach(x => x.classList.toggle('selected', x === b));
+    run.querySelector('#eb-meta').textContent = `${picks.filter(p => p !== undefined).length} / ${quiz.length} câu đã chọn đáp án`;
+  }
 });
-dlg.addEventListener('change', () => { dlg.querySelector('progress').value = dlg.querySelectorAll('input:checked').length; });
-dlg.addEventListener('close', () => clearInterval(timer));
-window.addEventListener('keydown', e => { if (dlg.open && e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation(); }, true);
+tab.append(run);
 window.addEventListener('load', list);
 })();
